@@ -1192,6 +1192,8 @@ void Heritage::guard(const Address &addr,int4 size,bool addIndirects,
     fd->getScopeLocal()->queryProperties(addr,size,Address(),fl);
     guardCalls(fl,addr,size,write);
     guardReturns(fl,addr,size,write);
+    if ((fl&Varnode::persist)!=0)
+      guardUserOps(addr,size,write);
     if (addr.highPtrPossible(size)) {
       guardStores(addr,size,write);
       guardLoads(fl,addr,size,write);
@@ -1524,6 +1526,38 @@ void Heritage::guardCalls(uint4 fl,const Address &addr,int4 size,vector<Varnode 
       indop->getOut()->setActiveHeritage();
       write.push_back(indop->getOut());
     }
+  }
+}
+
+/// \brief Guard user-defined operations that have no output, in preparation for the renaming algorithm
+///
+/// An instruction like "disable interrupts" or a memory barrier becomes a CALLOTHER without an output. It says nothing
+/// about memory, but the order of the stores around it is the reason it is in the program. Without a guard, a value
+/// written to a global before (or between two of) them is propagated to the end of the function, and the assignment is
+/// printed after them: outside of the critical section. The INDIRECT keeps each value of the global on its own side.
+///
+/// Off by default: the environment variable GHIDRA_USEROP_BARRIER=1 turns it on.
+/// \param addr is the first address of the given range, which must be persistent (global)
+/// \param size is the number of bytes in the given range
+/// \param write is the list of written Varnodes in the range (may be updated)
+void Heritage::guardUserOps(const Address &addr,int4 size,vector<Varnode *> &write)
+
+{
+  static const char *env = getenv("GHIDRA_USEROP_BARRIER");
+  if (env == (const char *)0 || env[0] != '1') return;
+  list<PcodeOp *>::const_iterator iter,iterend;
+
+  iterend = fd->endOp(CPUI_CALLOTHER);
+  for(iter=fd->beginOp(CPUI_CALLOTHER);iter!=iterend;++iter) {
+    PcodeOp *op = *iter;
+    if (op->isDead() || op->getOut() != (Varnode *)0) continue;
+    UserPcodeOp *userop = fd->getArch()->userops.getOp((int4)op->getIn(0)->getOffset());
+    if (userop == (UserPcodeOp *)0 || userop->getType() != UserPcodeOp::unspecialized) continue;
+    PcodeOp *indop = fd->newIndirectOp(op,addr,size,0);
+    indop->getIn(0)->setActiveHeritage();
+    indop->getOut()->setActiveHeritage();
+    indop->getOut()->setAddrForce();
+    write.push_back(indop->getOut());
   }
 }
 
