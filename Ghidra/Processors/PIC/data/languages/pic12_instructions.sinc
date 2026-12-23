@@ -392,7 +392,8 @@ status: "STATUS" 	is f5=0x03				{ export STATUS; }
 	#  ---- 1001 kkkk kkkk
 	#  0000 1001 0010 0011	->	CALL 0x23
 	#  0000 1001 0001 0000	->	CALL 0x10
-	push(&:2 inst_next);
+	retAddr:2 = inst_next >> 1;	# CODE is addressed in words, inst_next is in bytes
+	push(retAddr);
 	call [absAddr8];
 }
 

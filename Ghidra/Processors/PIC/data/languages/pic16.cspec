@@ -15,12 +15,15 @@
     <range space="DATA" first="0x180" last="0x19f"/>
   </nohighptr>
   <stackpointer register="STKPTR" space="HWSTACK" growth="positive"/>
-  <spacebase name="FramePointer" register="FSR" space="DATA"/>
   <default_proto>
-    <prototype name="__stdcall" extrapop="-2" stackshift="-2">
+    <!-- W carries a value and FSR a pointer into DATA, in any combination -->
+    <prototype name="__stdcall" extrapop="-2" stackshift="-2" strategy="register">
       <input>
         <pentry minsize="1" maxsize="1">
           <register name="W"/>
+        </pentry>
+        <pentry minsize="1" maxsize="1">
+          <register name="FSR"/>
         </pentry>
       </input>
       <output>

@@ -629,13 +629,15 @@ trisREG: "7"	is l5=7												{ local trl:2 = 0x10E; export *[DATA]:1 trl; } #
 	#  --10 0kkk kkkk kkkk
 	#  0010 0001 0010 0011	->	CALL 0x123
 	#  0010 0000 0001 0000	->	CALL 0x10
-	push(&:2 inst_next);
+	retAddr:2 = inst_next >> 1;	# CODE is addressed in words, inst_next is in bytes
+	push(retAddr);
 	call [absAddr11];
 }
 
 :CALLW					is op14=0x000a						{
 	#  --00 0000 0000 1010
-	push(&:2 inst_next);
+	retAddr:2 = inst_next >> 1;	# CODE is addressed in words, inst_next is in bytes
+	push(retAddr);
 	call [W];
 }
 	

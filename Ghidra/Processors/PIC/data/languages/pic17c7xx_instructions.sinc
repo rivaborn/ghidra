@@ -512,7 +512,8 @@ bit: "#"b3		is b3											{ export *[const]:1 b3; }
 
 :CALL shortAddr			is op3=0x7 & shortAddr						{
 	# 111k kkkk kkkk kkkk
-	push(&:2 inst_next);
+	retAddr:2 = inst_next >> 1;	# CODE is addressed in words, inst_next is in bytes
+	push(retAddr);
 	call shortAddr;
 }
 
@@ -659,7 +660,8 @@ bit: "#"b3		is b3											{ export *[const]:1 b3; }
 
 :LCALL longAddr		is op8=0xb7 & longAddr					{
 	# 1011 0111 kkkk kkkk
-	push(&:2 inst_next);
+	retAddr:2 = inst_next >> 1;	# CODE is addressed in words, inst_next is in bytes
+	push(retAddr);
 	call [longAddr];
 }
 
