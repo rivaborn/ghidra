@@ -9,13 +9,15 @@ define space register type=register_space size=4;
 
 define register offset=0 size=4 [ A  X  RS  R  PC ];
 define register offset=0 size=2 [ AH _ XH _  RSH _ RH _ PCH _ ];
+# The length of the packet, which `ld len` and `ldx len` read. Set it before emulating a filter.
+define register offset=0x20 size=4 [ PKTLEN ];
 define register offset=0 size=1 [ AB _ _ _ XB _ _ _  RSB _ _ _ RB _ _ _ PCB _ _ _ ];
  
 # Instruction encoding: Insop:8, dst_reg:4, src_reg:4, off:16, imm:32 - from lsb to msb
 define token instr(64)
 	imm=(32, 63)
-	jf=(24, 31) signed
-	jt=(16, 23) signed
+	jf=(24, 31)		# unsigned: a classic filter only jumps forward
+	jt=(16, 23)
 	op_src_K_X=(3, 3)
 	op_alu_jmp_opcode=(4, 7)
 	op_alu_jmp_source=(3, 3)
@@ -23,7 +25,23 @@ define token instr(64)
 	op_ld_st_mode=(5, 7)
 	op_ld_st_size=(3, 4)
 	op_insn_class=(0, 2)
+	cell=(32, 35)
 ;
+
+# Packet loads convert from network byte order. The language is little endian (that is how the
+# instructions are stored on a PC), so the bytes are put together here.
+macro net32(out, addr) {
+	out = (zext(*[packet]:1 (addr)) << 24) | (zext(*[packet]:1 (addr + 1)) << 16) |
+		(zext(*[packet]:1 (addr + 2)) << 8) | zext(*[packet]:1 (addr + 3));
+}
+macro net16(out, addr) {
+	out = (zext(*[packet]:1 (addr)) << 8) | zext(*[packet]:1 (addr + 1));
+}
+
+len: "len"	is op_insn_class { export PKTLEN; }
+
+# Scratch memory: sixteen words, M[0] to M[15], not bytes
+M: "M["cell"]"	is cell { at:4 = cell * 4; export *[mem]:4 at; }
 
 :LD imm  is imm & op_ld_st_mode=0x0 & op_ld_st_size=0x0 & op_insn_class=0x0 { A=imm; }
 :LDH imm  is imm & op_ld_st_mode=0x0 & op_ld_st_size=0x1 & op_insn_class=0x0 { AH=imm:2; A = A & 0xffff; }
@@ -33,28 +51,27 @@ define token instr(64)
 :LDXH imm  is imm & op_ld_st_mode=0x0 & op_ld_st_size=0x1 & op_insn_class=0x1 { XH=imm:2; X = X & 0xffff; }
 :LDXB imm  is imm & op_ld_st_mode=0x0 & op_ld_st_size=0x2 & op_insn_class=0x1 { XB=imm:1; X = X & 0xff;}
 
-:LD imm  is imm & op_ld_st_mode=0x1 & op_ld_st_size=0x0 & op_insn_class=0x0 { A=*[packet]:4 imm:4; }
-:LDH imm  is imm & op_ld_st_mode=0x1 & op_ld_st_size=0x1 & op_insn_class=0x0 { A=*[packet]:2 imm:4; A = A & 0xffff; }
-:LDB imm  is imm & op_ld_st_mode=0x1 & op_ld_st_size=0x2 & op_insn_class=0x0 { A=*[packet]:1 imm:4; A = A & 0xff;}
+:LD imm  is imm & op_ld_st_mode=0x1 & op_ld_st_size=0x0 & op_insn_class=0x0 { net32(A, imm:4); }
+:LDH imm  is imm & op_ld_st_mode=0x1 & op_ld_st_size=0x1 & op_insn_class=0x0 { net16(A, imm:4); }
+:LDB imm  is imm & op_ld_st_mode=0x1 & op_ld_st_size=0x2 & op_insn_class=0x0 { A = zext(*[packet]:1 imm:4); }
 
-:LDX imm  is imm & op_ld_st_mode=0x1 & op_ld_st_size=0x0 & op_insn_class=0x1 { X=*[packet]:4 imm:4; }
-:LDXH imm  is imm & op_ld_st_mode=0x1 & op_ld_st_size=0x1 & op_insn_class=0x1 { X=*[packet]:2 imm:4; X = X & 0xffff; }
-:LDXB imm  is imm & op_ld_st_mode=0x1 & op_ld_st_size=0x2 & op_insn_class=0x1 { X=*[packet]:1 imm:4; X = X & 0xff;}
+:LDX imm  is imm & op_ld_st_mode=0x1 & op_ld_st_size=0x0 & op_insn_class=0x1 { net32(X, imm:4); }
+:LDXH imm  is imm & op_ld_st_mode=0x1 & op_ld_st_size=0x1 & op_insn_class=0x1 { net16(X, imm:4); }
+:LDXB imm  is imm & op_ld_st_mode=0x1 & op_ld_st_size=0x2 & op_insn_class=0x1 { X = zext(*[packet]:1 imm:4); }
 
-:ST imm  is imm & op_insn_class=0x2 { *[mem]:4 imm:4=A:4; }
-:STX imm  is imm & op_insn_class=0x3 { *[mem]:4 imm:4=X:4; }
+:ST M  is M & op_insn_class=0x2 { M = A; }
+:STX M  is M & op_insn_class=0x3 { M = X; }
 
-:LDI imm  is imm & op_ld_st_mode=0x2 & op_ld_st_size=0x0 & op_insn_class=0x0 { A=*[packet]:4 (imm:4 + X); }
-:LDIH imm  is imm & op_ld_st_mode=0x2 & op_ld_st_size=0x1 & op_insn_class=0x0 { A=*[packet]:2 (imm:4 + X); A = A & 0xffff; }
-:LDIB imm  is imm & op_ld_st_mode=0x2 & op_ld_st_size=0x2 & op_insn_class=0x0 { A=*[packet]:1 (imm:4 + X); A = A & 0xff; }
+:LDI imm  is imm & op_ld_st_mode=0x2 & op_ld_st_size=0x0 & op_insn_class=0x0 { net32(A, imm:4 + X); }
+:LDIH imm  is imm & op_ld_st_mode=0x2 & op_ld_st_size=0x1 & op_insn_class=0x0 { net16(A, imm:4 + X); }
+:LDIB imm  is imm & op_ld_st_mode=0x2 & op_ld_st_size=0x2 & op_insn_class=0x0 { local at:4 = imm:4 + X; A = zext(*[packet]:1 at); }
 
-:LD imm  is imm & op_ld_st_mode=0x3 & op_ld_st_size=0x0 & op_insn_class=0x0 { A=*[mem]:4 imm:4; }
-:LDH imm  is imm & op_ld_st_mode=0x3 & op_ld_st_size=0x1 & op_insn_class=0x0 { A=*[mem]:2 imm:4; A = A & 0xffff; }
-:LDB imm  is imm & op_ld_st_mode=0x3 & op_ld_st_size=0x2 & op_insn_class=0x0 { A=*[mem]:1 imm:4; A = A & 0xff; }
+:LD M  is M & op_ld_st_mode=0x3 & op_ld_st_size=0x0 & op_insn_class=0x0 { A = M; }
 
-:LDX imm  is imm & op_ld_st_mode=0x3 & op_ld_st_size=0x0 & op_insn_class=0x1 { X=*[mem]:4 imm:4; }
-:LDXH imm  is imm & op_ld_st_mode=0x3 & op_ld_st_size=0x1 & op_insn_class=0x1 { X=*[mem]:2 imm:4; X = X & 0xffff; }
-:LDXB imm  is imm & op_ld_st_mode=0x3 & op_ld_st_size=0x2 & op_insn_class=0x1 { X=*[mem]:1 imm:4; X = X & 0xff; }
+:LDX M  is M & op_ld_st_mode=0x3 & op_ld_st_size=0x0 & op_insn_class=0x1 { X = M; }
+
+:LD len  is op_ld_st_mode=0x4 & op_ld_st_size=0x0 & op_insn_class=0x0 & len { A = len; }
+:LDX len  is op_ld_st_mode=0x4 & op_ld_st_size=0x0 & op_insn_class=0x1 & len { X = len; }
 
 # ALU
 :ADD imm  is imm & op_alu_mode=0x0 & op_insn_class=0x4 & op_src_K_X = 0x0 { A= A + imm; }
@@ -79,52 +96,14 @@ define token instr(64)
 :XOR imm  is imm & op_alu_mode=0xa & op_insn_class=0x4 & op_src_K_X = 0x0 { A= A ^ imm; }
 :XOR X  is X & op_alu_mode=0xa & op_insn_class=0x4 & op_src_K_X = 0x1 { A= A ^ X; }
 
-:TAX  is op_insn_class=0x7 & op_src_K_X = 0x0 { A= X; }
-:TXA  is op_insn_class=0x7 & op_src_K_X = 0x1 { X= A; }
+# BPF_TAX is 0x00 and BPF_TXA 0x80 in the opcode's upper five bits
+:TAX  is op_insn_class=0x7 & op_alu_mode=0x0 & op_src_K_X = 0x0 { X = A; }
+:TXA  is op_insn_class=0x7 & op_alu_mode=0x8 & op_src_K_X = 0x0 { A = X; }
 
 
-:LD_MSH imm  is imm & op_ld_st_mode=0x5 & op_ld_st_size=0x0 & op_insn_class=0x0 {
-  local t_val = *[packet]:4 imm:4;
-  t_val = t_val&0xf;
-  t_val = t_val << 2;
-  A = t_val;
-}
-
-:LDH_MSH imm  is imm & op_ld_st_mode=0x5 & op_ld_st_size=0x1 & op_insn_class=0x0 {
-  local t_val = *[packet]:2 imm:4;
-  t_val = t_val&0xf;
-  t_val = t_val << 2;
-  AH = t_val;
-}
-
-:LDB_MSH imm  is imm & op_ld_st_mode=0x5 & op_ld_st_size=0x2 & op_insn_class=0x0 {
-  local t_val = *[packet]:1 imm:4;
-  t_val = t_val&0xf;
-  t_val = t_val << 2;
-  AB = t_val;
-}
-
-:LDX_MSH imm  is imm & op_ld_st_mode=0x5 & op_ld_st_size=0x0 & op_insn_class=0x1 {
-  local t_val = *[packet]:4 imm:4;
-  t_val = t_val&0xf;
-  t_val = t_val << 2;
-  X = t_val;
-}
-
-:LDXH_MSH imm  is imm & op_ld_st_mode=0x5 & op_ld_st_size=0x1 & op_insn_class=0x1 {
-  local t_val = *[packet]:2 imm:4;
-  t_val = t_val&0xf;
-  t_val = t_val << 2;
-  XH = t_val;
-  X = X & 0xffff;
-}
-
+# 4*([k]&0xf): only the byte form, into X, is an instruction
 :LDXB_MSH imm  is imm & op_ld_st_mode=0x5 & op_ld_st_size=0x2 & op_insn_class=0x1 {
-  local t_val = *[packet]:1 imm:4;
-  t_val = t_val&0xf;
-  t_val = t_val << 2;
-  XB = t_val;
-  X = X & 0xff;
+  X = zext(*[packet]:1 imm:4 & 0xf) << 2;
 }
 
 #Branch instructions
@@ -180,5 +159,15 @@ jfoff: reloc  is jf [ reloc = inst_next + jf * 8; ] { export *:8 reloc; }
 
 :RETW imm is imm & op_ld_st_size=0 & op_insn_class=0x6 {
   R = imm;
+  return [*:8 RS];
+}
+
+:RETX is op_ld_st_size=1 & op_insn_class=0x6 {
+  R = X;
+  return [*:8 RS];
+}
+
+:RETA is op_ld_st_size=2 & op_insn_class=0x6 {
+  R = A;
   return [*:8 RS];
 }

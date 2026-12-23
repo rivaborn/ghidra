@@ -2,7 +2,7 @@
 <processor_spec>
 	 <programcounter register="PC"/>
     <default_memory_blocks>
-        <memory_block name="BPF_packet" start_address="packet:800000" length="0x1000" initialized="true"/>    
-        <memory_block name="BPF_packet" start_address="mem:900000" length="0x1000" initialized="true"/>    
+        <memory_block name="BPF_packet" start_address="packet:0" length="0x10000" initialized="false"/>    
+        <memory_block name="BPF_scratch" start_address="mem:0" length="0x40" initialized="false"/>    
     </default_memory_blocks>
 </processor_spec>
