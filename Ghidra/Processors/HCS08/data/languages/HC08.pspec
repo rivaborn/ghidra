@@ -4,6 +4,11 @@
 -->
 <processor_spec>
   <programcounter register="PC"/>
+  <!-- Only the I/O registers that every part of the family has here; a part's own variant or a volatile block covers the rest -->
+  <volatile outputop="write_volatile" inputop="read_volatile">
+    <range space="RAM" first="0x0" last="0x3F"/>
+    <range space="RAM" first="0xFE00" last="0xFE0F"/>
+  </volatile>
   <default_symbols>
      <symbol name="BRKAR"           address="FE02"/>
     <symbol name="BFCR"            address="FE03"/>

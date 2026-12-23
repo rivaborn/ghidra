@@ -1,10 +1,22 @@
 <opinions>
     <constraint loader="Executable and Linking Format (ELF)" compilerSpecID="gcc">
         <constraint primary="83" processor="AVR8" endian="little" />
-        <!--  Elf e_flags are used for the secondary attribute TODO: need to mask with 0x7f -->
-        <constraint primary="83" secondary= "31" processor="AVR8" size="16" variant="default"/>
-        <constraint primary="83" secondary= "51" processor="AVR8" size="16" variant="extended"/>
-        <constraint primary="83" secondary= "6" processor="AVR8" size="24" variant="atmega256"/>
-        <constraint primary="83" secondary= "107" processor="AVR8" size="24" variant="Xmega"/>
+        <!-- e_flags: bits 0-6 are the architecture (EF_AVR_MACH), bit 7 is EF_AVR_LINKRELAX_PREPARED -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .000 0001" processor="AVR8" size="16" variant="default"/>  <!-- avr1 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .000 0010" processor="AVR8" size="16" variant="default"/>  <!-- avr2 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .001 1001" processor="AVR8" size="16" variant="default"/>  <!-- avr25 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .000 0011" processor="AVR8" size="16" variant="default"/>  <!-- avr3 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .001 1111" processor="AVR8" size="16" variant="default"/>  <!-- avr31 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .010 0011" processor="AVR8" size="16" variant="default"/>  <!-- avr35 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .000 0100" processor="AVR8" size="16" variant="default"/>  <!-- avr4 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .000 0101" processor="AVR8" size="16" variant="default"/>  <!-- avr5 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .011 0011" processor="AVR8" size="16" variant="extended"/>  <!-- avr51 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .000 0110" processor="AVR8" size="24" variant="atmega256"/>  <!-- avr6 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .110 0110" processor="AVR8" size="24" variant="Xmega"/>  <!-- avrxmega2 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .110 0111" processor="AVR8" size="24" variant="Xmega"/>  <!-- avrxmega3 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .110 1000" processor="AVR8" size="24" variant="Xmega"/>  <!-- avrxmega4 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .110 1001" processor="AVR8" size="24" variant="Xmega"/>  <!-- avrxmega5 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .110 1010" processor="AVR8" size="24" variant="Xmega"/>  <!-- avrxmega6 -->
+        <constraint primary="83" secondary= "0b .... .... .... .... .... .... .110 1011" processor="AVR8" size="24" variant="Xmega"/>  <!-- avrxmega7 -->
     </constraint>
 </opinions>
