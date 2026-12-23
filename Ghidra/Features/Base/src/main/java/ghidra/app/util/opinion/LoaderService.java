@@ -58,11 +58,14 @@ public class LoaderService {
 			}
 		}
 
-		// Only try fallback loaders if no other loaders matched (ignoring the BinaryLoader)
-		boolean matches = loaderMap.keySet()
+		// Only try fallback loaders if no other loaders matched, ignoring the BinaryLoader and the
+		// other untargeted loaders that accept any file without preferring it (opt-in loaders for
+		// headerless formats)
+		boolean matches = loaderMap.entrySet()
 				.stream()
-				.map(Loader::getName)
-				.anyMatch(Predicate.not(BinaryLoader.BINARY_NAME::equals));
+				.filter(e -> !BinaryLoader.BINARY_NAME.equals(e.getKey().getName()))
+				.anyMatch(e -> e.getKey().getTier() != LoaderTier.UNTARGETED_LOADER ||
+					e.getValue().stream().anyMatch(LoadSpec::isPreferred));
 		if (!matches) {
 			fallback.forEach(loader -> tryLoadSpecs(loader, provider, loaderMap, monitor));
 		}

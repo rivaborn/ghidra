@@ -81,7 +81,7 @@ public class Ps2VuMicrocodeLoader extends AbstractProgramWrapperLoader {
 
 	@Override
 	public int getTierPriority() {
-		return 50;
+		return 101; // after BinaryLoader: a raw import that names a processor takes the first loader
 	}
 
 	@Override
