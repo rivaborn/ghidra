@@ -695,33 +695,27 @@ define pcodeop breakpoint;
 
 :filled_new_array TYPE_INDEX is inst0=0x24 ; N_ELEMENTS = 0 & TYPE_INDEX & regElemC & regElemD & regElemE & regElemF & regElemG
 {
-	#TODO pCode
-	filledNewArray( TYPE_INDEX:4 );
+	resultreg = filledNewArray( TYPE_INDEX:4 );
 }
 :filled_new_array TYPE_INDEX,regElemC is inst0=0x24 ; N_ELEMENTS = 1 & TYPE_INDEX & regElemC & regElemD & regElemE & regElemF & regElemG
 {
-	#TODO pCode
-	filledNewArray( TYPE_INDEX:4, regElemC );
+	resultreg = filledNewArray( TYPE_INDEX:4, regElemC );
 }
 :filled_new_array TYPE_INDEX,regElemC,regElemD is inst0=0x24 ; N_ELEMENTS = 2 & TYPE_INDEX & regElemC & regElemD & regElemE & regElemF & regElemG
 {
-	#TODO pCode
-	filledNewArray( TYPE_INDEX:4, regElemC, regElemD );
+	resultreg = filledNewArray( TYPE_INDEX:4, regElemC, regElemD );
 }
 :filled_new_array TYPE_INDEX,regElemC,regElemD,regElemE is inst0=0x24 ; N_ELEMENTS = 3 & TYPE_INDEX & regElemC & regElemD & regElemE & regElemF & regElemG
 {
-	#TODO pCode
-	filledNewArray( TYPE_INDEX:4, regElemC, regElemD, regElemE );
+	resultreg = filledNewArray( TYPE_INDEX:4, regElemC, regElemD, regElemE );
 }
 :filled_new_array TYPE_INDEX,regElemC,regElemD,regElemE,regElemF is inst0=0x24 ; N_ELEMENTS = 4 & TYPE_INDEX & regElemC & regElemD & regElemE & regElemF & regElemG
 {
-	#TODO pCode
-	filledNewArray( TYPE_INDEX:4, regElemC, regElemD, regElemE, regElemF );
+	resultreg = filledNewArray( TYPE_INDEX:4, regElemC, regElemD, regElemE, regElemF );
 }
 :filled_new_array TYPE_INDEX,regElemC,regElemD,regElemE,regElemF,regElemG is inst0=0x24 ; N_ELEMENTS = 5 & TYPE_INDEX & regElemC & regElemD & regElemE & regElemF & regElemG
 {
-	#TODO pCode
-	filledNewArray( TYPE_INDEX:4, regElemC, regElemD, regElemE, regElemF, regElemG );
+	resultreg = filledNewArray( TYPE_INDEX:4, regElemC, regElemD, regElemE, regElemF, regElemG );
 }
 
 # Construct an array of the given type and size, filling it with 
@@ -733,10 +727,9 @@ define pcodeop breakpoint;
 # C: first argument register (16 bits)
 # N = A + C - 1
 
-:filled_new_array_range A_BITS_0_7,B_BITS_0_15,registerC16 is inst0=0x25 ; A_BITS_0_7 ; B_BITS_0_15 ; registerC16
+:filled_new_array_range B_BITS_0_15,A_BITS_0_7,registerC16 is inst0=0x25 ; A_BITS_0_7 ; B_BITS_0_15 ; registerC16
 {
-	#TODO pCode
-	filledNewArrayRange( A_BITS_0_7:4, B_BITS_0_15:4, registerC16 );
+	resultreg = filledNewArrayRange( B_BITS_0_15:4, A_BITS_0_7:4, registerC16 );
 }
 
 # Fill the given array with the indicated data. The reference must 
